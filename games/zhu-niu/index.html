@@ -515,6 +515,40 @@
       animation: pop 560ms ease-out forwards;
     }
 
+    .record-celebration {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      visibility: hidden;
+      z-index: 40;
+      pointer-events: none;
+      opacity: 0;
+      background: rgba(255, 255, 255, 0.18);
+      transition: opacity 180ms ease;
+    }
+
+    .record-celebration.show {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .record-video {
+      display: none;
+    }
+
+    .record-canvas {
+      width: min(78vw, 520px);
+      max-height: 82vh;
+      aspect-ratio: 25 / 24;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 0 rgba(58, 34, 21, 0.3));
+    }
+
+    .record-celebration.show .record-canvas {
+      animation: recordArrive 360ms ease-out both;
+    }
+
     .hammer {
       position: fixed;
       left: 0;
@@ -570,6 +604,18 @@
       to {
         opacity: 0;
         transform: translate(-50%, -44px) scale(1.25);
+      }
+    }
+
+    @keyframes recordArrive {
+      from {
+        opacity: 0;
+        transform: scale(0.72);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
       }
     }
 
@@ -707,6 +753,11 @@
     </main>
   </section>
 
+  <div id="recordCelebration" class="record-celebration" aria-hidden="true">
+    <video id="recordVideo" class="record-video" src="assets/pig-record.mov" preload="auto" playsinline></video>
+    <canvas id="recordCanvas" class="record-canvas" width="500" height="480"></canvas>
+  </div>
+
   <div id="hammer" class="hammer" aria-hidden="true"></div>
 
   <template id="moleTemplate">
@@ -746,6 +797,9 @@
     const startBtn = document.querySelector("#startBtn");
     const difficultyEl = document.querySelector("#difficulty");
     const hammer = document.querySelector("#hammer");
+    const recordCelebration = document.querySelector("#recordCelebration");
+    const recordVideo = document.querySelector("#recordVideo");
+    const recordCanvas = document.querySelector("#recordCanvas");
     const photoEls = [...document.querySelectorAll(".photo-bg")];
 
     const pigAssets = [
@@ -774,6 +828,9 @@
     let roundTimer = null;
     let clockTimer = null;
     let audioContext = null;
+    let recordAudioBuffer = null;
+    let recordAudioPromise = null;
+    let recordAudioSource = null;
     const activeHoles = new Set();
     const holeTimers = new Map();
     const effectFrames = new Map();
@@ -917,8 +974,10 @@
     function startGame() {
       clearTimers();
       resetHoles();
+      stopRecordCelebration();
       audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
       audioContext.resume?.();
+      loadRecordAudio();
 
       score = 0;
       timeLeft = 30;
@@ -954,6 +1013,7 @@
         localStorage.setItem("whackBestScore", String(bestScore));
         bestEl.textContent = bestScore;
         messageEl.textContent = `新纪录！打中了 ${score} 次！`;
+        playRecordCelebration();
       } else {
         messageEl.textContent = `时间到！打中了 ${score} 次。`;
       }
@@ -1020,6 +1080,69 @@
       oscillator.connect(gain).connect(audioContext.destination);
       oscillator.start(now);
       oscillator.stop(now + 0.32);
+    }
+
+    function loadRecordAudio() {
+      if (recordAudioBuffer) return Promise.resolve(recordAudioBuffer);
+      if (!recordAudioPromise) {
+        recordAudioPromise = fetch("assets/pig-record.m4a")
+          .then((response) => response.arrayBuffer())
+          .then((data) => audioContext.decodeAudioData(data))
+          .then((buffer) => {
+            recordAudioBuffer = buffer;
+            return buffer;
+          });
+      }
+      return recordAudioPromise;
+    }
+
+    function stopRecordCelebration() {
+      window.cancelAnimationFrame(effectFrames.get(recordCanvas));
+      effectFrames.delete(recordCanvas);
+      if (recordAudioSource) {
+        try {
+          recordAudioSource.stop();
+        } catch (_) {}
+        recordAudioSource = null;
+      }
+      recordVideo.pause();
+      recordVideo.currentTime = 0;
+      recordCanvas.getContext("2d").clearRect(0, 0, recordCanvas.width, recordCanvas.height);
+      recordCelebration.classList.remove("show");
+    }
+
+    function playRecordCelebration() {
+      stopRecordCelebration();
+      const context = recordCanvas.getContext("2d", { willReadFrequently: true });
+
+      const render = () => {
+        if (!recordCelebration.classList.contains("show") || recordVideo.paused || recordVideo.ended) return;
+        context.clearRect(0, 0, recordCanvas.width, recordCanvas.height);
+        context.drawImage(recordVideo, 0, 0, recordCanvas.width, recordCanvas.height);
+        const frame = context.getImageData(0, 0, recordCanvas.width, recordCanvas.height);
+        removeEdgeBlack(frame);
+        context.putImageData(frame, 0, 0);
+        effectFrames.set(recordCanvas, window.requestAnimationFrame(render));
+      };
+
+      recordCelebration.classList.add("show");
+      recordVideo.muted = true;
+      recordVideo.volume = 1;
+      recordVideo.onended = stopRecordCelebration;
+      loadRecordAudio().then((buffer) => {
+        if (!recordCelebration.classList.contains("show")) return;
+        recordVideo.play().then(() => {
+          recordAudioSource = audioContext.createBufferSource();
+          recordAudioSource.buffer = buffer;
+          recordAudioSource.connect(audioContext.destination);
+          recordAudioSource.start();
+          render();
+        }).catch(() => {
+          stopRecordCelebration();
+        });
+      }).catch(() => {
+        stopRecordCelebration();
+      });
     }
 
     function playEffectVideo(hole, type, activeClass) {
