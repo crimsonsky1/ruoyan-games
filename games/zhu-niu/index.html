@@ -1,37 +1,1164 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>猪妞 - 若嫣的游戏</title>
-<style>
-body {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  font-family: -apple-system, "PingFang SC", sans-serif;
-  background: #ffecd2;
-  text-align: center;
-  padding: 20px;
-}
-.placeholder {
-  background: white;
-  border-radius: 20px;
-  padding: 60px 40px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-}
-.placeholder h1 { font-size: 3em; margin-bottom: 10px; }
-.placeholder p { color: #666; font-size: 1.2em; }
-a { color: #764ba2; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>打猪妞</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202124;
+      --cream: #fff7df;
+      --grass: #6bc46f;
+      --grass-dark: #2f7d52;
+      --soil: #7b4b2d;
+      --soil-dark: #3a2215;
+      --red: #f05a5a;
+      --gold: #ffd166;
+      --blue: #5ab7df;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 18% 16%, #ffe38f 0 52px, transparent 54px),
+        linear-gradient(#97d8ff 0 46%, #74c76c 46% 100%);
+    }
+
+    button,
+    select {
+      min-height: 44px;
+      border: 2px solid #1c3d32;
+      border-radius: 8px;
+      background: var(--cream);
+      color: var(--ink);
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #1c3d32;
+    }
+
+    button {
+      padding: 10px 18px;
+    }
+
+    button:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #1c3d32;
+    }
+
+    select {
+      padding: 9px 12px;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 240ms ease;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .photo-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 260ms ease;
+    }
+
+    .photo-bg.ready {
+      opacity: 0.36;
+    }
+
+    .photo-bg.game-photo.ready {
+      opacity: 0.42;
+    }
+
+    .screen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.18)),
+        radial-gradient(circle at 80% 18%, rgba(255, 255, 255, 0.65), transparent 26%);
+      pointer-events: none;
+    }
+
+    .title-box,
+    .loading-box,
+    .game-shell {
+      position: relative;
+      z-index: 1;
+    }
+
+    .title-box {
+      display: grid;
+      justify-items: center;
+      gap: 28px;
+      text-align: center;
+    }
+
+    .title-text {
+      margin: 0;
+      font-size: clamp(72px, 20vw, 158px);
+      line-height: 0.95;
+      letter-spacing: 0;
+      color: #f7c548;
+      -webkit-text-stroke: clamp(3px, 1vw, 8px) #482a19;
+      text-shadow: 0 10px 0 rgba(74, 43, 25, 0.28);
+    }
+
+    .enter-btn {
+      min-width: min(320px, 80vw);
+      min-height: 68px;
+      font-size: clamp(24px, 7vw, 38px);
+      background: #ffef9e;
+    }
+
+    .loading-box {
+      width: min(520px, 92vw);
+      display: grid;
+      gap: 18px;
+      text-align: center;
+      background: rgba(255, 247, 223, 0.9);
+      border: 3px solid #1c3d32;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 8px 0 rgba(28, 61, 50, 0.38);
+    }
+
+    .loading-title {
+      margin: 0;
+      font-size: clamp(28px, 8vw, 46px);
+      color: #1c3d32;
+    }
+
+    .bar {
+      height: 24px;
+      overflow: hidden;
+      border: 2px solid #1c3d32;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #f05a5a, #ffd166, #3fbf7f);
+      transition: width 220ms ease;
+    }
+
+    .game-screen {
+      position: fixed;
+      inset: 0;
+      overflow-y: auto;
+      align-items: start;
+      padding: 18px;
+    }
+
+    .game-screen.active {
+      display: grid;
+    }
+
+    .game-shell {
+      width: min(860px, 100%);
+      margin: 0 auto;
+      padding-bottom: 28px;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .mini-title {
+      margin: 0;
+      font-size: clamp(28px, 7vw, 52px);
+      color: #482a19;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      min-width: 0;
+      border: 2px solid #1c3d32;
+      border-radius: 8px;
+      background: rgba(255, 247, 223, 0.94);
+      padding: 10px;
+      text-align: center;
+      box-shadow: 0 4px 0 rgba(28, 61, 50, 0.32);
+    }
+
+    .label {
+      display: block;
+      font-size: 13px;
+      font-weight: 900;
+      color: #486257;
+    }
+
+    .value {
+      display: block;
+      font-size: clamp(25px, 7vw, 40px);
+      font-weight: 950;
+      line-height: 1.05;
+    }
+
+    .board {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(10px, 3vw, 18px);
+      padding: clamp(12px, 3vw, 22px);
+      border: 3px solid #24533f;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.18) 25%, transparent 25%) 0 0 / 34px 34px,
+        linear-gradient(225deg, rgba(255, 255, 255, 0.12) 25%, transparent 25%) 0 0 / 34px 34px,
+        rgba(92, 177, 93, 0.88);
+      box-shadow: inset 0 -20px 0 rgba(47, 125, 82, 0.28), 0 8px 0 #24533f;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .playing .board {
+      cursor: none;
+    }
+
+    .hole {
+      position: relative;
+      aspect-ratio: 1 / 0.86;
+      min-height: 0;
+      overflow: hidden;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      box-shadow: none;
+      padding: 0;
+    }
+
+    .hole::after {
+      content: "";
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      bottom: 6%;
+      height: 30%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, #2f1b11 0 58%, #5a3421 59% 100%);
+      box-shadow: inset 0 8px 0 rgba(0, 0, 0, 0.22);
+      z-index: 4;
+    }
+
+    .mole {
+      position: absolute;
+      left: 50%;
+      bottom: -105%;
+      width: 72%;
+      aspect-ratio: 1;
+      transform: translateX(-50%);
+      transition: bottom 140ms ease-out, transform 120ms ease;
+      z-index: 5;
+    }
+
+    .hole.up .mole {
+      bottom: 7%;
+    }
+
+    .hole.dizzy .mole {
+      bottom: 7%;
+      transform: translateX(-50%) rotate(-8deg);
+    }
+
+    .hole.tease .mole {
+      bottom: 8%;
+      animation: tease 320ms ease-in-out infinite alternate;
+    }
+
+    .mole-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      z-index: 2;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 0 rgba(58, 34, 21, 0.32));
+    }
+
+    .hole.dizzy .mole-art,
+    .hole.tease .mole-art {
+      opacity: 0;
+      filter: saturate(0.65) brightness(1.08) drop-shadow(0 6px 0 rgba(58, 34, 21, 0.32));
+    }
+
+    .sad-video {
+      display: none;
+    }
+
+    .tease-video {
+      display: none;
+    }
+
+    .sad-canvas,
+    .tease-canvas {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      display: none;
+      width: 122%;
+      height: 122%;
+      object-fit: contain;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.92);
+      z-index: 6;
+      filter: contrast(1.25) brightness(1.08) saturate(1.1) drop-shadow(0 7px 0 rgba(58, 34, 21, 0.28));
+    }
+
+    .hole.dizzy .sad-canvas {
+      display: block;
+      opacity: 1;
+      animation: sadPop 620ms ease-out both;
+    }
+
+    .hole.tease .tease-canvas {
+      display: block;
+      opacity: 1;
+      animation: teaseVideoPop 700ms ease-out both;
+    }
+
+    .mole-body {
+      position: absolute;
+      inset: 12% 5% 0;
+      border: 3px solid #4b2f1c;
+      border-radius: 48% 48% 42% 42%;
+      background: #9a6a42;
+    }
+
+    .ear {
+      position: absolute;
+      top: 4%;
+      width: 25%;
+      aspect-ratio: 1;
+      border: 3px solid #4b2f1c;
+      border-radius: 50%;
+      background: #855631;
+    }
+
+    .ear.left {
+      left: 11%;
+    }
+
+    .ear.right {
+      right: 11%;
+    }
+
+    .ear,
+    .mole-body,
+    .eye,
+    .nose,
+    .mouth {
+      display: none;
+    }
+
+    .eye {
+      position: absolute;
+      top: 35%;
+      width: 11%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #111;
+      z-index: 2;
+    }
+
+    .eye.left {
+      left: 31%;
+    }
+
+    .eye.right {
+      right: 31%;
+    }
+
+    .hole.dizzy .eye {
+      width: 18%;
+      height: 4%;
+      border-radius: 8px;
+      background: #111;
+    }
+
+    .hole.dizzy .eye.left {
+      transform: rotate(35deg);
+    }
+
+    .hole.dizzy .eye.right {
+      transform: rotate(-35deg);
+    }
+
+    .nose {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      width: 17%;
+      aspect-ratio: 1 / 0.75;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: #2b1810;
+      z-index: 2;
+    }
+
+    .mouth {
+      position: absolute;
+      left: 50%;
+      top: 66%;
+      width: 26%;
+      height: 12%;
+      transform: translateX(-50%);
+      border-bottom: 3px solid #2b1810;
+      border-radius: 50%;
+      z-index: 2;
+    }
+
+    .tongue {
+      position: absolute;
+      left: 50%;
+      top: 62%;
+      width: 19%;
+      height: 22%;
+      display: none;
+      transform: translateX(-50%);
+      border: 2px solid #2b1810;
+      border-radius: 0 0 14px 14px;
+      background: #ff7aa8;
+      z-index: 5;
+    }
+
+    .hole.tease .tongue {
+      display: none;
+    }
+
+    .stars {
+      position: absolute;
+      left: 50%;
+      top: -1%;
+      display: none;
+      width: 92%;
+      transform: translateX(-50%);
+      z-index: 5;
+      color: #ffd166;
+      font-size: clamp(16px, 4vw, 26px);
+      text-shadow: 0 2px 0 #5a3421;
+      justify-content: space-between;
+    }
+
+    .hole.dizzy .stars {
+      display: flex;
+      animation: spinStars 700ms linear infinite;
+    }
+
+    .message {
+      min-height: 28px;
+      margin: 18px 0 0;
+      text-align: center;
+      font-size: clamp(17px, 4vw, 24px);
+      font-weight: 950;
+      color: #1c3d32;
+    }
+
+    .spark {
+      position: absolute;
+      pointer-events: none;
+      z-index: 7;
+      font-size: clamp(22px, 5vw, 34px);
+      font-weight: 950;
+      color: #fff;
+      text-shadow: 0 2px 0 #4b2f1c;
+      animation: pop 560ms ease-out forwards;
+    }
+
+    .hammer {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 92px;
+      height: 92px;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-36px, -38px) rotate(-24deg);
+      transition: opacity 120ms ease, transform 80ms ease;
+    }
+
+    .playing .hammer {
+      opacity: 1;
+    }
+
+    .hammer.hit {
+      transform: translate(-26px, -18px) rotate(22deg);
+    }
+
+    .hammer::before {
+      content: "";
+      position: absolute;
+      left: 44px;
+      top: 20px;
+      width: 18px;
+      height: 68px;
+      border: 3px solid #4b2f1c;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #9a6338, #d09a5d);
+    }
+
+    .hammer::after {
+      content: "";
+      position: absolute;
+      left: 10px;
+      top: 2px;
+      width: 66px;
+      height: 34px;
+      border: 3px solid #4b2f1c;
+      border-radius: 8px;
+      background: linear-gradient(#d5d7dc, #90959f);
+      box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    @keyframes pop {
+      from {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(0.65);
+      }
+
+      to {
+        opacity: 0;
+        transform: translate(-50%, -44px) scale(1.25);
+      }
+    }
+
+    @keyframes tease {
+      from {
+        transform: translateX(-50%) rotate(-3deg);
+      }
+
+      to {
+        transform: translateX(-50%) rotate(3deg);
+      }
+    }
+
+    @keyframes spinStars {
+      to {
+        transform: translateX(-50%) rotate(360deg);
+      }
+    }
+
+    @keyframes sadPop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.75) rotate(-10deg);
+      }
+
+      18% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.06) rotate(-8deg);
+      }
+
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.98) rotate(-8deg);
+      }
+    }
+
+    @keyframes teaseVideoPop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.74) rotate(8deg);
+      }
+
+      22% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.08) rotate(3deg);
+      }
+
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.99) rotate(3deg);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .game-screen {
+        padding: 12px;
+      }
+
+      .hud {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        justify-content: stretch;
+      }
+
+      .actions > * {
+        flex: 1 1 130px;
+      }
+
+      .scoreboard {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .scoreboard .stat:last-child {
+        grid-column: 1 / -1;
+      }
+
+      .hammer {
+        display: none;
+      }
+    }
+  </style>
 </head>
 <body>
-<div class="placeholder">
-  <h1>🐷</h1>
-  <h2>猪妞</h2>
-  <p>游戏即将上线，敬请期待！</p>
-  <p style="margin-top:20px"><a href="../../">← 回到游戏列表</a></p>
-</div>
+  <section id="titleScreen" class="screen active" aria-label="标题页">
+    <img id="titlePhoto" class="photo-bg" src="assets/title-bg.jpg" alt="">
+    <div class="title-box">
+      <h1 class="title-text">打猪妞</h1>
+      <button id="enterBtn" class="enter-btn" type="button">进入游戏</button>
+    </div>
+  </section>
+
+  <section id="loadingScreen" class="screen" aria-label="加载页">
+    <img id="loadingPhoto" class="photo-bg" src="assets/game-bg.jpg" alt="">
+    <div class="loading-box">
+      <h2 class="loading-title">图片加载中</h2>
+      <div class="bar" aria-hidden="true"><div id="barFill" class="bar-fill"></div></div>
+      <strong id="loadingPercent">0%</strong>
+    </div>
+  </section>
+
+  <section id="gameScreen" class="screen game-screen" aria-label="游戏页">
+    <img id="gamePhoto" class="photo-bg game-photo" src="assets/game-bg.jpg" alt="">
+    <main class="game-shell">
+      <header class="hud">
+        <h2 class="mini-title">打猪妞</h2>
+        <div class="actions">
+          <select id="difficulty" aria-label="选择难度">
+            <option value="easy">简单</option>
+            <option value="normal" selected>普通</option>
+            <option value="hard">困难</option>
+          </select>
+          <button id="startBtn" type="button">开始</button>
+        </div>
+      </header>
+
+      <section class="scoreboard" aria-label="游戏分数">
+        <div class="stat">
+          <span class="label">分数</span>
+          <span id="score" class="value">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">剩余时间</span>
+          <span id="time" class="value">30</span>
+        </div>
+        <div class="stat">
+          <span class="label">最高分</span>
+          <span id="best" class="value">0</span>
+        </div>
+      </section>
+
+      <section id="board" class="board" aria-label="地鼠洞"></section>
+      <p id="message" class="message">准备好了就开始。</p>
+    </main>
+  </section>
+
+  <div id="hammer" class="hammer" aria-hidden="true"></div>
+
+  <template id="moleTemplate">
+    <button class="hole" type="button">
+      <span class="mole" aria-hidden="true">
+        <img class="mole-art" src="assets/pigs/pig-748.png" alt="">
+        <video class="sad-video" src="assets/pig-sad.mov" preload="auto" playsinline></video>
+        <canvas class="sad-canvas" width="360" height="360"></canvas>
+        <video class="tease-video" src="assets/pig-tease.mov" preload="auto" playsinline></video>
+        <canvas class="tease-canvas" width="360" height="360"></canvas>
+        <span class="stars"><span>*</span><span>*</span><span>*</span></span>
+        <span class="ear left"></span>
+        <span class="ear right"></span>
+        <span class="mole-body"></span>
+        <span class="eye left"></span>
+        <span class="eye right"></span>
+        <span class="nose"></span>
+        <span class="mouth"></span>
+        <span class="tongue"></span>
+      </span>
+    </button>
+  </template>
+
+  <script>
+    const titleScreen = document.querySelector("#titleScreen");
+    const loadingScreen = document.querySelector("#loadingScreen");
+    const gameScreen = document.querySelector("#gameScreen");
+    const enterBtn = document.querySelector("#enterBtn");
+    const barFill = document.querySelector("#barFill");
+    const loadingPercent = document.querySelector("#loadingPercent");
+    const board = document.querySelector("#board");
+    const template = document.querySelector("#moleTemplate");
+    const scoreEl = document.querySelector("#score");
+    const timeEl = document.querySelector("#time");
+    const bestEl = document.querySelector("#best");
+    const messageEl = document.querySelector("#message");
+    const startBtn = document.querySelector("#startBtn");
+    const difficultyEl = document.querySelector("#difficulty");
+    const hammer = document.querySelector("#hammer");
+    const photoEls = [...document.querySelectorAll(".photo-bg")];
+
+    const pigAssets = [
+      "assets/pigs/pig-748.png",
+      "assets/pigs/pig-749.png",
+      "assets/pigs/pig-750.png",
+      "assets/pigs/pig-757.png",
+      "assets/pigs/pig-758.png",
+      "assets/pigs/pig-759.png",
+      "assets/pigs/pig-760.png",
+      "assets/pigs/pig-761.png",
+      "assets/pigs/pig-762.png"
+    ];
+    const photoAssets = ["assets/title-bg.jpg", "assets/game-bg.jpg", ...pigAssets];
+    const levels = {
+      easy: { wait: 1450 },
+      normal: { wait: 1100 },
+      hard: { wait: 760 }
+    };
+
+    let holes = [];
+    let score = 0;
+    let timeLeft = 30;
+    let lastHoles = [];
+    let playing = false;
+    let roundTimer = null;
+    let clockTimer = null;
+    let audioContext = null;
+    const activeHoles = new Set();
+    const holeTimers = new Map();
+    const effectFrames = new Map();
+    let bestScore = Number(localStorage.getItem("whackBestScore") || 0);
+
+    bestEl.textContent = bestScore;
+
+    for (let i = 1; i <= 9; i += 1) {
+      const hole = template.content.firstElementChild.cloneNode(true);
+      hole.setAttribute("aria-label", `洞 ${i}`);
+      hole.querySelector(".mole-art").src = pigAssets[i - 1];
+      board.appendChild(hole);
+    }
+    holes = [...document.querySelectorAll(".hole")];
+
+    photoEls.forEach((img) => {
+      img.addEventListener("load", () => img.classList.add("ready"));
+      img.addEventListener("error", () => img.classList.remove("ready"));
+    });
+
+    function setScreen(screen) {
+      [titleScreen, loadingScreen, gameScreen].forEach((item) => {
+        item.classList.toggle("active", item === screen);
+      });
+      document.body.classList.toggle("playing", screen === gameScreen && playing);
+    }
+
+    function preloadImages() {
+      let finished = 0;
+      updateLoading(8);
+
+      return new Promise((resolve) => {
+        const done = () => {
+          finished += 1;
+          updateLoading(Math.round((finished / photoAssets.length) * 100));
+          if (finished === photoAssets.length) {
+            window.setTimeout(resolve, 350);
+          }
+        };
+
+        photoAssets.forEach((src) => {
+          const image = new Image();
+          image.onload = done;
+          image.onerror = done;
+          image.src = src;
+        });
+      });
+    }
+
+    function updateLoading(percent) {
+      const value = Math.max(0, Math.min(100, percent));
+      barFill.style.width = `${value}%`;
+      loadingPercent.textContent = `${value}%`;
+    }
+
+    function clearTimers() {
+      window.clearTimeout(roundTimer);
+      window.clearInterval(clockTimer);
+      holes.forEach(clearHoleTimers);
+      roundTimer = null;
+      clockTimer = null;
+    }
+
+    function scheduleHole(hole, callback, delay) {
+      const timer = window.setTimeout(() => {
+        holeTimers.get(hole)?.delete(timer);
+        callback();
+      }, delay);
+
+      if (!holeTimers.has(hole)) {
+        holeTimers.set(hole, new Set());
+      }
+      holeTimers.get(hole).add(timer);
+      return timer;
+    }
+
+    function clearHoleTimers(hole) {
+      holeTimers.get(hole)?.forEach((timer) => window.clearTimeout(timer));
+      holeTimers.delete(hole);
+    }
+
+    function resetHoles() {
+      activeHoles.clear();
+      holes.forEach((hole) => {
+        clearHoleTimers(hole);
+        hole.classList.remove("up", "dizzy", "tease");
+        hole.dataset.ready = "";
+        stopEffectMedia(hole, "sad");
+        stopEffectMedia(hole, "tease");
+      });
+    }
+
+    function randomHoles(count) {
+      const available = holes.filter((hole) => !lastHoles.includes(hole));
+      for (let index = available.length - 1; index > 0; index -= 1) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [available[index], available[randomIndex]] = [available[randomIndex], available[index]];
+      }
+      const selected = available.slice(0, count);
+      lastHoles = selected;
+      return selected;
+    }
+
+    function finishHole(hole) {
+      hole.dataset.ready = "";
+      activeHoles.delete(hole);
+      if (playing && activeHoles.size === 0) {
+        roundTimer = window.setTimeout(showMoles, levels[difficultyEl.value].wait);
+      }
+    }
+
+    function showMoles() {
+      resetHoles();
+      const moleCount = Math.random() < 0.5 ? 2 : 3;
+      const selectedHoles = randomHoles(moleCount);
+
+      selectedHoles.forEach((hole) => {
+        activeHoles.add(hole);
+        hole.dataset.ready = "yes";
+        hole.classList.add("up");
+
+        scheduleHole(hole, () => {
+          if (!playing || hole.dataset.ready !== "yes") return;
+          hole.dataset.ready = "";
+          hole.classList.remove("up");
+          hole.classList.add("tease");
+          messageEl.textContent = "猪妞躲过去啦！";
+          playTeaseSound();
+          playEffectVideo(hole, "tease", "tease");
+
+          scheduleHole(hole, () => {
+            if (!playing) return;
+            hole.classList.remove("tease");
+            stopEffectMedia(hole, "tease");
+            finishHole(hole);
+          }, 1400);
+        }, 2000);
+      });
+    }
+
+    function startGame() {
+      clearTimers();
+      resetHoles();
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      audioContext.resume?.();
+
+      score = 0;
+      timeLeft = 30;
+      playing = true;
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      startBtn.textContent = "重新开始";
+      difficultyEl.disabled = true;
+      messageEl.textContent = "猪妞出洞啦！";
+      document.body.classList.add("playing");
+
+      showMoles();
+
+      clockTimer = window.setInterval(() => {
+        timeLeft -= 1;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function endGame() {
+      playing = false;
+      clearTimers();
+      resetHoles();
+      document.body.classList.remove("playing");
+      difficultyEl.disabled = false;
+      startBtn.textContent = "再玩一次";
+
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem("whackBestScore", String(bestScore));
+        bestEl.textContent = bestScore;
+        messageEl.textContent = `新纪录！打中了 ${score} 次！`;
+      } else {
+        messageEl.textContent = `时间到！打中了 ${score} 次。`;
+      }
+    }
+
+    function showSpark(hole) {
+      const spark = document.createElement("span");
+      spark.className = "spark";
+      spark.textContent = "+1";
+      spark.style.left = `${hole.offsetLeft + hole.offsetWidth / 2}px`;
+      spark.style.top = `${hole.offsetTop + hole.offsetHeight / 3}px`;
+      board.appendChild(spark);
+      spark.addEventListener("animationend", () => spark.remove());
+    }
+
+    function swingHammer() {
+      hammer.classList.add("hit");
+      window.setTimeout(() => hammer.classList.remove("hit"), 130);
+    }
+
+    function playHitSound() {
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+
+      const now = audioContext.currentTime;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const thump = audioContext.createOscillator();
+      const thumpGain = audioContext.createGain();
+
+      oscillator.type = "square";
+      oscillator.frequency.setValueAtTime(220, now);
+      oscillator.frequency.exponentialRampToValueAtTime(75, now + 0.12);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+      thump.type = "sine";
+      thump.frequency.setValueAtTime(95, now);
+      thump.frequency.exponentialRampToValueAtTime(38, now + 0.18);
+      thumpGain.gain.setValueAtTime(0.24, now);
+      thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+      oscillator.connect(gain).connect(audioContext.destination);
+      thump.connect(thumpGain).connect(audioContext.destination);
+      oscillator.start(now);
+      thump.start(now);
+      oscillator.stop(now + 0.18);
+      thump.stop(now + 0.22);
+    }
+
+    function playTeaseSound() {
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+
+      const now = audioContext.currentTime;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.type = "triangle";
+      oscillator.frequency.setValueAtTime(360, now);
+      oscillator.frequency.exponentialRampToValueAtTime(620, now + 0.12);
+      oscillator.frequency.exponentialRampToValueAtTime(280, now + 0.26);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.32);
+    }
+
+    function playEffectVideo(hole, type, activeClass) {
+      const video = hole.querySelector(`.${type}-video`);
+      const canvas = hole.querySelector(`.${type}-canvas`);
+      if (!video || !canvas) return;
+
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      const render = () => {
+        if (!hole.classList.contains(activeClass) || video.paused || video.ended) return;
+
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const frame = context.getImageData(0, 0, canvas.width, canvas.height);
+        removeEdgeBlack(frame);
+        context.putImageData(frame, 0, 0);
+        effectFrames.set(canvas, window.requestAnimationFrame(render));
+      };
+
+      window.cancelAnimationFrame(effectFrames.get(canvas));
+      effectFrames.delete(canvas);
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      video.pause();
+      video.currentTime = 0;
+      video.muted = false;
+      video.volume = 1;
+      video.play().then(() => {
+        render();
+      }).catch(() => {
+        video.muted = true;
+        video.play().then(() => {
+          render();
+        }).catch(() => {});
+      });
+    }
+
+    function playSadVideo(hole) {
+      playEffectVideo(hole, "sad", "dizzy");
+    }
+
+    function stopEffectMedia(hole, type) {
+      const video = hole.querySelector(`.${type}-video`);
+      const canvas = hole.querySelector(`.${type}-canvas`);
+      if (canvas) {
+        window.cancelAnimationFrame(effectFrames.get(canvas));
+        effectFrames.delete(canvas);
+      }
+      if (video) {
+        video.pause();
+        video.currentTime = 0;
+      }
+      if (canvas) {
+        canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function removeEdgeBlack(frame) {
+      const { data, width, height } = frame;
+      const total = width * height;
+      const seen = new Uint8Array(total);
+      const stack = [];
+
+      const isBlackBackground = (index) => {
+        const offset = index * 4;
+        const red = data[offset];
+        const green = data[offset + 1];
+        const blue = data[offset + 2];
+        return red < 58 && green < 58 && blue < 58;
+      };
+
+      const push = (index) => {
+        if (index < 0 || index >= total || seen[index] || !isBlackBackground(index)) return;
+        seen[index] = 1;
+        stack.push(index);
+      };
+
+      for (let x = 0; x < width; x += 1) {
+        push(x);
+        push((height - 1) * width + x);
+      }
+      for (let y = 0; y < height; y += 1) {
+        push(y * width);
+        push(y * width + width - 1);
+      }
+
+      while (stack.length) {
+        const index = stack.pop();
+        const offset = index * 4;
+        data[offset + 3] = 0;
+
+        const x = index % width;
+        if (x > 0) push(index - 1);
+        if (x < width - 1) push(index + 1);
+        if (index >= width) push(index - width);
+        if (index < total - width) push(index + width);
+      }
+    }
+
+    function hitHole(hole) {
+      swingHammer();
+      if (!playing || hole.dataset.ready !== "yes") return;
+
+      playHitSound();
+      hole.dataset.ready = "";
+      clearHoleTimers(hole);
+      hole.classList.remove("up", "tease");
+      hole.classList.add("dizzy");
+      playSadVideo(hole);
+      score += 1;
+      scoreEl.textContent = score;
+      messageEl.textContent = "打中了！";
+      showSpark(hole);
+
+      scheduleHole(hole, () => {
+        if (!playing) return;
+        hole.classList.remove("dizzy");
+        stopEffectMedia(hole, "sad");
+        finishHole(hole);
+      }, 1100);
+    }
+
+    holes.forEach((hole) => {
+      hole.addEventListener("pointerdown", () => hitHole(hole));
+      hole.addEventListener("mousedown", () => hitHole(hole));
+      hole.addEventListener("click", () => hitHole(hole));
+    });
+
+    window.addEventListener("pointermove", (event) => {
+      hammer.style.left = `${event.clientX}px`;
+      hammer.style.top = `${event.clientY}px`;
+    });
+
+    enterBtn.addEventListener("click", async () => {
+      setScreen(loadingScreen);
+      await preloadImages();
+      setScreen(gameScreen);
+    });
+
+    startBtn.addEventListener("click", startGame);
+  </script>
 </body>
 </html>
