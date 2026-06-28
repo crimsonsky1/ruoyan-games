@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>若嫣的游戏世界</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
+  color: #333;
+}
+h1 {
+  color: #fff;
+  font-size: 2.5em;
+  margin-bottom: 10px;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+.subtitle {
+  color: rgba(255,255,255,0.8);
+  font-size: 1.1em;
+  margin-bottom: 40px;
+}
+.games-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+  max-width: 960px;
+  width: 100%;
+}
+.game-card {
+  background: #fff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  transition: transform 0.2s, box-shadow 0.2s;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+.game-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+}
+.card-preview {
+  width: 100%;
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 4em;
+}
+.card-body {
+  padding: 20px;
+}
+.card-body h2 {
+  font-size: 1.3em;
+  margin-bottom: 8px;
+}
+.card-body p {
+  color: #666;
+  font-size: 0.95em;
+  line-height: 1.5;
+}
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.75em;
+  margin-top: 10px;
+  font-weight: 600;
+}
+.badge-new { background: #e8f5e9; color: #2e7d32; }
+.badge-wip { background: #fff3e0; color: #e65100; }
+.empty-state {
+  text-align: center;
+  color: rgba(255,255,255,0.7);
+  padding: 60px 20px;
+  font-size: 1.2em;
+}
+footer {
+  margin-top: auto;
+  padding-top: 40px;
+  color: rgba(255,255,255,0.5);
+  font-size: 0.85em;
+}
+</style>
+</head>
+<body>
+
+<h1>若嫣的游戏世界</h1>
+<p class="subtitle">用 AI 编程做出来的游戏，欢迎来玩！</p>
+
+<div class="games-grid">
+
+  <a class="game-card" href="games/zhu-niu/">
+    <div class="card-preview" style="background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);">🐷</div>
+    <div class="card-body">
+      <h2>猪妞</h2>
+      <p>第一个 AI 编程作品，来试试吧！</p>
+      <span class="badge badge-new">新作品</span>
+    </div>
+  </a>
+
+  <a class="game-card" href="games/whack-a-mole/">
+    <div class="card-preview" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">🔨</div>
+    <div class="card-body">
+      <h2>打地鼠</h2>
+      <p>经典打地鼠，带炸弹和大 Boss！</p>
+      <span class="badge badge-wip">制作中</span>
+    </div>
+  </a>
+
+</div>
+
+<footer>Made with AI + 创意 🎮</footer>
+
+</body>
+</html>
