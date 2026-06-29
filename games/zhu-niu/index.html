@@ -1120,7 +1120,7 @@
         context.clearRect(0, 0, recordCanvas.width, recordCanvas.height);
         context.drawImage(recordVideo, 0, 0, recordCanvas.width, recordCanvas.height);
         const frame = context.getImageData(0, 0, recordCanvas.width, recordCanvas.height);
-        removeEdgeBlack(frame);
+        removeEdgeBlackAndWhite(frame);
         context.putImageData(frame, 0, 0);
         effectFrames.set(recordCanvas, window.requestAnimationFrame(render));
       };
@@ -1199,22 +1199,25 @@
       }
     }
 
-    function removeEdgeBlack(frame) {
+    function removeEdgeBackground(frame, includeWhite) {
       const { data, width, height } = frame;
       const total = width * height;
       const seen = new Uint8Array(total);
       const stack = [];
 
-      const isBlackBackground = (index) => {
+      const isBackground = (index) => {
         const offset = index * 4;
         const red = data[offset];
         const green = data[offset + 1];
         const blue = data[offset + 2];
-        return red < 58 && green < 58 && blue < 58;
+        const black = red < 58 && green < 58 && blue < 58;
+        const white = red > 226 && green > 226 && blue > 226
+          && Math.max(red, green, blue) - Math.min(red, green, blue) < 20;
+        return black || (includeWhite && white);
       };
 
       const push = (index) => {
-        if (index < 0 || index >= total || seen[index] || !isBlackBackground(index)) return;
+        if (index < 0 || index >= total || seen[index] || !isBackground(index)) return;
         seen[index] = 1;
         stack.push(index);
       };
@@ -1239,6 +1242,14 @@
         if (index >= width) push(index - width);
         if (index < total - width) push(index + width);
       }
+    }
+
+    function removeEdgeBlack(frame) {
+      removeEdgeBackground(frame, false);
+    }
+
+    function removeEdgeBlackAndWhite(frame) {
+      removeEdgeBackground(frame, true);
     }
 
     function hitHole(hole) {
